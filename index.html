@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkedInGPT — AI LinkedIn Post Generator</title>
+    <meta name="description" content="Generate viral LinkedIn posts with AI. Choose your tone, format, and topic — get engagement-optimized posts instantly.">
+    <meta name="keywords" content="LinkedIn post generator, AI LinkedIn, viral LinkedIn posts, LinkedIn content, professional social media">
+    <meta property="og:title" content="LinkedInGPT — AI LinkedIn Post Generator">
+    <meta property="og:description" content="Generate engaging LinkedIn posts in seconds. Free, no signup.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💼</text></svg>">
+    <style>
+        :root {
+            --bg: #0a0a0b;
+            --surface: #141416;
+            --surface-2: #1c1c20;
+            --border: #2a2a30;
+            --text: #e8e8ed;
+            --text-muted: #8888a0;
+            --accent: #0a66c2;
+            --accent-light: #378fe9;
+            --accent-glow: rgba(10, 102, 194, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+        .hero { text-align: center; margin-bottom: 2rem; }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #0a66c2, #378fe9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero .subtitle { color: var(--text-muted); font-size: 1.1rem; }
+
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+
+        .card label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        textarea, input[type="text"], select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+
+        textarea { min-height: 100px; resize: vertical; }
+        textarea:focus, input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        ::placeholder { color: var(--text-muted); }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .option-group label { margin-bottom: 0.5rem; }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .chip {
+            padding: 0.4rem 0.9rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .chip:hover { border-color: var(--accent); color: var(--text); }
+        .chip.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+        .api-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .api-row select { min-width: 140px; width: auto; }
+        .api-row input { flex: 1; min-width: 200px; }
+
+        .btn-generate {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, #0a66c2, #004182);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-generate:hover { transform: translateY(-1px); box-shadow: 0 8px 25px var(--accent-glow); }
+        .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .loading { display: none; text-align: center; padding: 2rem; color: var(--text-muted); }
+        .loading.active { display: block; }
+        .loading .spinner {
+            width: 40px; height: 40px;
+            border: 3px solid var(--border); border-top-color: var(--accent);
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .results { display: none; }
+        .results.active { display: block; }
+
+        .post-card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .post-avatar {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, #0a66c2, #378fe9);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; color: white; font-weight: 700;
+        }
+
+        .post-meta { font-size: 0.8rem; color: var(--text-muted); }
+        .post-name { font-weight: 600; color: var(--text); }
+
+        .post-body {
+            white-space: pre-wrap;
+            line-height: 1.7;
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+        }
+
+        .post-stats {
+            display: flex;
+            gap: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+            padding-top: 0.75rem;
+        }
+
+        .btn-copy {
+            position: absolute;
+            top: 1rem; right: 1rem;
+            padding: 0.4rem 0.8rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-copy:hover { border-color: var(--accent); color: var(--text); }
+
+        .post-tips {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+
+        .post-tips h3 { margin-bottom: 0.75rem; font-size: 1rem; }
+        .post-tips ul { padding-left: 1.5rem; color: var(--text-muted); font-size: 0.9rem; }
+        .post-tips li { margin-bottom: 0.3rem; }
+
+        .more-tools {
+            text-align: center; margin: 2rem 0; padding: 1.5rem;
+            background: var(--surface); border-radius: 12px; border: 1px solid var(--border);
+        }
+        .more-tools label { display: block; color: var(--text-muted); margin-bottom: 0.75rem; font-size: 0.85rem; }
+        .tools-row { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; }
+        .tool-link { color: var(--accent-light); text-decoration: none; font-size: 0.9rem; }
+        .tool-link:hover { opacity: 0.8; }
+
+        .footer { text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 1.5rem 0; }
+        .footer a { color: var(--accent-light); text-decoration: none; }
+
+        .error-msg {
+            display: none; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+            border-radius: 10px; padding: 1rem; color: #ef4444; margin-bottom: 1rem; font-size: 0.9rem;
+        }
+        .error-msg.active { display: block; }
+
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 1.8rem; }
+            .options-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero">
+            <h1>💼 LinkedInGPT</h1>
+            <p class="subtitle">Generate viral LinkedIn posts with AI — optimized for engagement</p>
+        </div>
+
+        <div class="card">
+            <label>What's your post about?</label>
+            <textarea id="topic" placeholder="e.g. I just got promoted to VP after 3 years as a director...&#10;e.g. Why most startups fail at hiring their first 10 employees&#10;e.g. Lessons from shipping a product to 1M users"></textarea>
+        </div>
+
+        <div class="card">
+            <div class="options-grid">
+                <div class="option-group">
+                    <label>Tone</label>
+                    <div class="chips" id="toneChips">
+                        <div class="chip active" data-val="professional">Professional</div>
+                        <div class="chip" data-val="storytelling">Storytelling</div>
+                        <div class="chip" data-val="inspirational">Inspirational</div>
+                        <div class="chip" data-val="controversial">Hot Take</div>
+                        <div class="chip" data-val="humorous">Humorous</div>
+                        <div class="chip" data-val="educational">Educational</div>
+                    </div>
+                </div>
+                <div class="option-group">
+                    <label>Format</label>
+                    <div class="chips" id="formatChips">
+                        <div class="chip active" data-val="hook-story-cta">Hook → Story → CTA</div>
+                        <div class="chip" data-val="listicle">Listicle</div>
+                        <div class="chip" data-val="contrarian">Contrarian Take</div>
+                        <div class="chip" data-val="personal-story">Personal Story</div>
+                        <div class="chip" data-val="carousel-text">Carousel Text</div>
+                    </div>
+                </div>
+            </div>
+            <div class="option-group" style="margin-top:0.5rem">
+                <label>Your industry (optional)</label>
+                <input type="text" id="industry" placeholder="e.g. SaaS, fintech, consulting, healthcare">
+            </div>
+        </div>
+
+        <div class="card">
+            <label>AI Provider</label>
+            <div class="api-row">
+                <select id="provider">
+                    <option value="anthropic">Anthropic Claude</option>
+                    <option value="openai">OpenAI GPT-4</option>
+                </select>
+                <input type="password" id="apiKey" placeholder="Paste your API key">
+            </div>
+        </div>
+
+        <div class="error-msg" id="errorMsg"></div>
+
+        <button class="btn-generate" id="genBtn" onclick="generate()">
+            Generate LinkedIn Post →
+        </button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Crafting your viral post...</p>
+        </div>
+
+        <div class="results" id="results"></div>
+
+        <div class="more-tools">
+            <label>More Free AI Tools</label>
+            <div class="tools-row">
+                <a href="https://michael-ami-01.github.io/coldscore/" class="tool-link" target="_blank">📧 ColdScore</a>
+                <a href="https://michael-ami-01.github.io/promptforge/" class="tool-link" target="_blank">⚡ PromptForge</a>
+                <a href="https://michael-ami-01.github.io/ai-council/" class="tool-link" target="_blank">🧠 AI Council</a>
+                <a href="https://michael-ami-01.github.io/resume-ai-score/" class="tool-link" target="_blank">📄 ResumeAI</a>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Built by <a href="https://github.com/mzio" target="_blank">Michael Zhang</a> · Free forever · No signup required</p>
+        </footer>
+    </div>
+
+    <script>
+    const PROXY_URL = '';
+
+    // Chip selection
+    document.querySelectorAll('.chips').forEach(group => {
+        group.querySelectorAll('.chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                group.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+            });
+        });
+    });
+
+    function getSelected(groupId) {
+        const el = document.querySelector(`#${groupId} .chip.active`);
+        return el ? el.dataset.val : '';
+    }
+
+    const SYSTEM_PROMPT = `You are an expert LinkedIn content strategist who has helped Fortune 500 executives, startup founders, and thought leaders create viral LinkedIn posts. You understand LinkedIn's algorithm deeply: hook-driven openings, engagement patterns, emoji use, hashtag strategy, and the psychology of what makes professionals engage.
+
+Generate 2 versions of a LinkedIn post based on the user's topic, tone, and format preferences.
+
+Rules:
+- Start with a powerful hook (first 2 lines are critical — they show before "...see more")
+- Use line breaks strategically for readability
+- Include a clear CTA (call to action) at the end
+- Use emojis sparingly and professionally
+- Add 3-5 relevant hashtags at the bottom
+- Keep posts between 150-300 words (LinkedIn sweet spot)
+- Make the first version more polished/safe, the second more bold/edgy
+- Include engagement triggers: questions, polls, "agree or disagree?"
+
+Return JSON (no markdown, no code fences):
+{
+  "posts": [
+    {
+      "version": "Polished",
+      "content": "<full post text with line breaks>",
+      "predicted_engagement": "<low/medium/high/viral>",
+      "best_time": "<best time to post>"
+    },
+    {
+      "version": "Bold",
+      "content": "<full post text>",
+      "predicted_engagement": "<low/medium/high/viral>",
+      "best_time": "<best time to post>"
+    }
+  ],
+  "tips": ["<posting tip 1>", "<posting tip 2>", "<posting tip 3>"]
+}`;
+
+    async function callAPI(provider, apiKey, userMessage) {
+        if (provider === 'anthropic') {
+            const url = PROXY_URL || 'https://api.anthropic.com/v1/messages';
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true'
+                },
+                body: JSON.stringify({
+                    model: 'claude-sonnet-4-20250514',
+                    max_tokens: 2000,
+                    system: SYSTEM_PROMPT,
+                    messages: [{ role: 'user', content: userMessage }]
+                })
+            });
+            if (!resp.ok) throw new Error(`API error: ${resp.status}`);
+            const data = await resp.json();
+            return data.content[0].text;
+        } else {
+            const url = PROXY_URL || 'https://api.openai.com/v1/chat/completions';
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+                body: JSON.stringify({
+                    model: 'gpt-4o', max_tokens: 2000,
+                    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: userMessage }]
+                })
+            });
+            if (!resp.ok) throw new Error(`API error: ${resp.status}`);
+            const data = await resp.json();
+            return data.choices[0].message.content;
+        }
+    }
+
+    function copyPost(idx) {
+        const content = window._posts[idx].content;
+        navigator.clipboard.writeText(content).then(() => {
+            const btn = document.querySelectorAll('.btn-copy')[idx];
+            btn.textContent = '✓ Copied!';
+            setTimeout(() => btn.textContent = 'Copy', 2000);
+        });
+    }
+
+    async function generate() {
+        const topic = document.getElementById('topic').value.trim();
+        const tone = getSelected('toneChips');
+        const format = getSelected('formatChips');
+        const industry = document.getElementById('industry').value.trim();
+        const apiKey = document.getElementById('apiKey').value.trim();
+        const provider = document.getElementById('provider').value;
+        const errorMsg = document.getElementById('errorMsg');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const btn = document.getElementById('genBtn');
+
+        errorMsg.classList.remove('active');
+        results.classList.remove('active');
+        results.innerHTML = '';
+
+        if (!topic) {
+            errorMsg.textContent = 'Please describe what your post is about.';
+            errorMsg.classList.add('active');
+            return;
+        }
+
+        if (!apiKey && !PROXY_URL) {
+            errorMsg.textContent = 'Please enter your API key.';
+            errorMsg.classList.add('active');
+            return;
+        }
+
+        btn.disabled = true;
+        loading.classList.add('active');
+
+        const userMessage = `Topic: ${topic}\nTone: ${tone}\nFormat: ${format}${industry ? `\nIndustry: ${industry}` : ''}`;
+
+        try {
+            const raw = await callAPI(provider, apiKey, userMessage);
+            let cleaned = raw.trim();
+            if (cleaned.startsWith('```')) cleaned = cleaned.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+            const result = JSON.parse(cleaned);
+            window._posts = result.posts;
+
+            let html = '';
+            result.posts.forEach((post, i) => {
+                const engColor = { low: '#ef4444', medium: '#eab308', high: '#22c55e', viral: '#a855f7' }[post.predicted_engagement] || '#8888a0';
+                html += `
+                <div class="post-card">
+                    <button class="btn-copy" onclick="copyPost(${i})">Copy</button>
+                    <div class="post-header">
+                        <div class="post-avatar">You</div>
+                        <div>
+                            <div class="post-name">Version: ${post.version}</div>
+                            <div class="post-meta">Just now · 🌐</div>
+                        </div>
+                    </div>
+                    <div class="post-body">${post.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                    <div class="post-stats">
+                        <span>📊 Predicted: <span style="color:${engColor};font-weight:600">${post.predicted_engagement}</span></span>
+                        <span>🕐 Best time: ${post.best_time}</span>
+                    </div>
+                </div>`;
+            });
+
+            if (result.tips && result.tips.length) {
+                html += `<div class="post-tips"><h3>💡 Posting Tips</h3><ul>${result.tips.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+            }
+
+            results.innerHTML = html;
+            results.classList.add('active');
+        } catch (err) {
+            errorMsg.textContent = `Error: ${err.message}`;
+            errorMsg.classList.add('active');
+        } finally {
+            btn.disabled = false;
+            loading.classList.remove('active');
+        }
+    }
+    </script>
+</body>
+</html>
